@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ParkNotify – Spot A-14</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #0D1B2A;
+    --teal:   #1B998B;
+    --teal2:  #2EC4B6;
+    --orange: #FF6B35;
+    --white:  #FFFFFF;
+    --off:    #F0F6F5;
+    --gray:   #64748B;
+    --light:  #E2F4F2;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--white);
+    overflow: hidden;
+  }
+
+  /* ── PHONE SHELL ── */
+  .shell {
+    width: 100%;
+    max-width: 390px;
+    height: 100vh;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    background: var(--navy);
+  }
+
+  /* ── STATUS BAR ── */
+  .status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.6);
+    font-family: 'Syne', sans-serif;
+  }
+  .status-right { display: flex; gap: 6px; align-items: center; }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 50px 24px 32px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(.4,0,.2,1);
+    transform: translateX(40px);
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+  .screen.exit {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+
+  /* ── SCREEN 1: SCAN LANDING ── */
+  #s1 .spot-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(27,153,139,0.15);
+    border: 1px solid var(--teal);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: var(--teal2);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    width: fit-content;
+  }
+  #s1 .spot-badge .dot {
+    width: 7px; height: 7px;
+    background: var(--teal2);
+    border-radius: 50%;
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  #s1 h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+  #s1 h1 span { color: var(--teal2); }
+  #s1 .sub {
+    font-size: 15px;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.6;
+    margin-bottom: 36px;
+    max-width: 280px;
+  }
+
+  /* car visual */
+  .car-visual {
+    position: relative;
+    width: 100%;
+    height: 160px;
+    margin-bottom: 32px;
+  }
+  .car-visual svg { width: 100%; height: 100%; }
+
+  /* blocked indicator */
+  .blocked-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,107,53,0.12);
+    border: 1px solid rgba(255,107,53,0.3);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 28px;
+  }
+  .blocked-icon {
+    width: 36px; height: 36px;
+    background: var(--orange);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .blocked-bar .info { flex: 1; }
+  .blocked-bar .info .title { font-size: 13px; font-weight: 500; color: var(--white); margin-bottom: 2px; }
+  .blocked-bar .info .detail { font-size: 12px; color: rgba(255,255,255,0.45); }
+
+  /* ── BTN ── */
+  .btn-primary {
+    width: 100%;
+    padding: 17px;
+    background: var(--teal);
+    color: var(--white);
+    border: none;
+    border-radius: 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 8px 24px rgba(27,153,139,0.35);
+  }
+  .btn-primary:active { transform: scale(0.97); box-shadow: 0 4px 12px rgba(27,153,139,0.25); }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+    border: none;
+    border-radius: 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: color 0.2s;
+  }
+  .btn-secondary:active { color: rgba(255,255,255,0.7); }
+
+  /* ── SCREEN 2: REASON SELECT ── */
+  #s2 .back-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none;
+    color: rgba(255,255,255,0.5);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    margin-bottom: 28px;
+    transition: color 0.2s;
+    padding: 0;
+  }
+  #s2 .back-btn:active { color: var(--teal2); }
+
+  #s2 h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+  #s2 .sub2 {
+    font-size: 14px;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 28px;
+  }
+
+  .reason-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+  .reason-card {
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .reason-card:active { background: rgba(27,153,139,0.12); border-color: var(--teal); }
+  .reason-card.selected {
+    background: rgba(27,153,139,0.12);
+    border-color: var(--teal);
+  }
+  .reason-card.selected::after {
+    content: '✓';
+    position: absolute;
+    right: 16px;
+    color: var(--teal2);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .reason-icon { font-size: 22px; width: 36px; text-align: center; }
+  .reason-text .r-title { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+  .reason-text .r-sub { font-size: 12px; color: rgba(255,255,255,0.4); }
+
+  .custom-area {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+    transition: border-color 0.2s;
+  }
+  .custom-area:focus-within { border-color: var(--teal); }
+  .custom-area label { font-size: 11px; color: var(--teal2); font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; display: block; margin-bottom: 8px; }
+  .custom-area textarea {
+    width: 100%;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    resize: none;
+    line-height: 1.5;
+  }
+  .custom-area textarea::placeholder { color: rgba(255,255,255,0.25); }
+
+  /* ── SCREEN 3: SUCCESS ── */
+  #s3 {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .success-ring {
+    width: 120px; height: 120px;
+    position: relative;
+    margin-bottom: 32px;
+  }
+  .success-ring svg {
+    width: 100%; height: 100%;
+    animation: ring-in 0.6s cubic-bezier(.4,0,.2,1) forwards;
+    transform-origin: center;
+  }
+  @keyframes ring-in {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .check-icon {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px;
+    animation: check-in 0.4s 0.3s cubic-bezier(.4,0,.2,1) both;
+  }
+  @keyframes check-in {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  #s3 h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 30px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    animation: fade-up 0.5s 0.5s both;
+  }
+  #s3 .s3-sub {
+    font-size: 15px;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.6;
+    margin-bottom: 40px;
+    max-width: 260px;
+    animation: fade-up 0.5s 0.65s both;
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .meta-card {
+    width: 100%;
+    background: rgba(27,153,139,0.1);
+    border: 1px solid rgba(27,153,139,0.25);
+    border-radius: 16px;
+    padding: 16px 20px;
+    text-align: left;
+    animation: fade-up 0.5s 0.8s both;
+    margin-bottom: 16px;
+  }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+  .meta-row:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .meta-label { font-size: 12px; color: rgba(255,255,255,0.4); }
+  .meta-value { font-size: 13px; font-weight: 500; color: var(--teal2); }
+
+  .btn-restart {
+    width: 100%;
+    padding: 15px;
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: fade-up 0.5s 1s both;
+  }
+  .btn-restart:active { background: rgba(255,255,255,0.1); }
+
+  /* ── PROGRESS DOTS ── */
+  .progress {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .progress .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: all 0.3s;
+  }
+  .progress .dot.done { background: var(--teal); width: 18px; border-radius: 3px; }
+  .progress .dot.active { background: var(--teal2); }
+
+  /* ── SENDING OVERLAY ── */
+  .sending-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(13,27,42,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+  }
+  .sending-overlay.show { opacity: 1; pointer-events: all; }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid rgba(27,153,139,0.2);
+    border-top-color: var(--teal);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sending-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* ── WATERMARK ── */
+  .watermark {
+    position: fixed;
+    bottom: 16px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255,255,255,0.15);
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+
+  /* ── BG DECOR ── */
+  .bg-decor {
+    position: fixed;
+    top: -120px; right: -120px;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(27,153,139,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .bg-decor2 {
+    position: fixed;
+    bottom: -80px; left: -80px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(46,196,182,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-decor"></div>
+<div class="bg-decor2"></div>
+
+<div class="shell">
+
+  <!-- STATUS BAR -->
+  <div class="status">
+    <span>9:41</span>
+    <div class="status-right">
+      <span>●●●</span>
+      <span>WiFi</span>
+      <span>🔋</span>
+    </div>
+  </div>
+
+  <!-- ─────────────── SCREEN 1 ─────────────── -->
+  <div class="screen active" id="s1">
+
+    <div class="spot-badge">
+      <span class="dot"></span>
+      Spot A-14 · Active
+    </div>
+
+    <h1>Someone is<br><span>blocking you.</span></h1>
+    <p class="sub">Send an anonymous message to the driver blocking your parking spot — instantly.</p>
+
+    <!-- Car illustration -->
+    <div class="car-visual">
+      <svg viewBox="0 0 340 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- road -->
+        <rect x="0" y="120" width="340" height="40" rx="4" fill="rgba(255,255,255,0.03)"/>
+        <rect x="80" y="138" width="40" height="6" rx="3" fill="rgba(255,255,255,0.08)"/>
+        <rect x="150" y="138" width="40" height="6" rx="3" fill="rgba(255,255,255,0.08)"/>
+        <rect x="220" y="138" width="40" height="6" rx="3" fill="rgba(255,255,255,0.08)"/>
+
+        <!-- blocked car (orange) -->
+        <g transform="translate(30, 40)">
+          <rect x="10" y="30" width="130" height="55" rx="10" fill="#FF6B35" opacity="0.9"/>
+          <rect x="20" y="15" width="95" height="40" rx="8" fill="#FF8C5C"/>
+          <rect x="25" y="18" width="38" height="28" rx="5" fill="rgba(13,27,42,0.4)"/>
+          <rect x="72" y="18" width="38" height="28" rx="5" fill="rgba(13,27,42,0.4)"/>
+          <circle cx="28" cy="85" r="12" fill="#1a1a2e"/><circle cx="28" cy="85" r="6" fill="#2a2a4e"/>
+          <circle cx="122" cy="85" r="12" fill="#1a1a2e"/><circle cx="122" cy="85" r="6" fill="#2a2a4e"/>
+          <rect x="0" y="42" width="12" height="18" rx="4" fill="#FF9F6B"/>
+          <rect x="138" y="42" width="12" height="18" rx="4" fill="#FF4500" opacity="0.9"/>
+          <!-- warning flash -->
+          <g opacity="0.9">
+            <circle cx="75" cy="5" r="10" fill="#FF6B35" opacity="0.3">
+              <animate attributeName="r" values="10;15;10" dur="1s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.3;0;0.3" dur="1s" repeatCount="indefinite"/>
+            </circle>
+            <text x="70" y="10" font-size="12" fill="#FF6B35" font-weight="bold">⚠</text>
+          </g>
+        </g>
+
+        <!-- your car (teal, blocked) -->
+        <g transform="translate(185, 40)">
+          <rect x="10" y="30" width="130" height="55" rx="10" fill="#1B998B" opacity="0.85"/>
+          <rect x="20" y="15" width="95" height="40" rx="8" fill="#2EC4B6" opacity="0.7"/>
+          <rect x="25" y="18" width="38" height="28" rx="5" fill="rgba(13,27,42,0.35)"/>
+          <rect x="72" y="18" width="38" height="28" rx="5" fill="rgba(13,27,42,0.35)"/>
+          <circle cx="28" cy="85" r="12" fill="#1a1a2e"/><circle cx="28" cy="85" r="6" fill="#2a2a4e"/>
+          <circle cx="122" cy="85" r="12" fill="#1a1a2e"/><circle cx="122" cy="85" r="6" fill="#2a2a4e"/>
+          <rect x="0" y="42" width="12" height="18" rx="4" fill="#2EC4B6"/>
+          <rect x="138" y="42" width="12" height="18" rx="4" fill="#FF6B35" opacity="0.7"/>
+          <!-- YOU label -->
+          <rect x="45" y="0" width="40" height="16" rx="8" fill="rgba(46,196,182,0.2)" stroke="#2EC4B6" stroke-width="1"/>
+          <text x="65" y="11" text-anchor="middle" font-size="9" fill="#2EC4B6" font-weight="bold" font-family="sans-serif">YOU</text>
+        </g>
+
+        <!-- block arrow -->
+        <text x="172" y="78" text-anchor="middle" font-size="22" fill="rgba(255,107,53,0.8)">🚫</text>
+      </svg>
+    </div>
+
+    <div class="blocked-bar">
+      <div class="blocked-icon">🚗</div>
+      <div class="info">
+        <div class="title">Vehicle blocking Spot A-14</div>
+        <div class="detail">Concord Plaza · Level 2 · Section A</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="goTo(2)">
+      📨 &nbsp; Notify the Driver
+    </button>
+    <button class="btn-secondary" onclick="goTo(2)">This isn't my spot</button>
+
+  </div>
+
+  <!-- ─────────────── SCREEN 2 ─────────────── -->
+  <div class="screen" id="s2">
+
+    <button class="back-btn" onclick="goTo(1)">← Back</button>
+
+    <div class="progress">
+      <div class="dot done" id="p1"></div>
+      <div class="dot active" id="p2"></div>
+      <div class="dot" id="p3"></div>
+    </div>
+
+    <h2>Why are you<br>contacting them?</h2>
+    <p class="sub2">Your identity stays 100% anonymous.</p>
+
+    <div class="reason-list">
+      <div class="reason-card" onclick="selectReason(this)">
+        <span class="reason-icon">🚫</span>
+        <div class="reason-text">
+          <div class="r-title">You're blocking my spot</div>
+          <div class="r-sub">Please move your vehicle</div>
+        </div>
+      </div>
+      <div class="reason-card" onclick="selectReason(this)">
+        <span class="reason-icon">⏳</span>
+        <div class="reason-text">
+          <div class="r-title">I need to leave urgently</div>
+          <div class="r-sub">Please move within 5 minutes</div>
+        </div>
+      </div>
+      <div class="reason-card" onclick="selectReason(this)">
+        <span class="reason-icon">🆘</span>
+        <div class="reason-text">
+          <div class="r-title">Emergency — move immediately</div>
+          <div class="r-sub">Urgent situation</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="custom-area">
+      <label>Custom message (optional)</label>
+      <textarea id="customMsg" rows="2" placeholder="Type a custom message..."></textarea>
+    </div>
+
+    <button class="btn-primary" id="sendBtn" onclick="sendNotification()" disabled style="opacity:0.4">
+      Send Notification →
+    </button>
+
+  </div>
+
+  <!-- ─────────────── SCREEN 3 ─────────────── -->
+  <div class="screen" id="s3">
+
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done" style="background:var(--teal2)"></div>
+    </div>
+
+    <div class="success-ring">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" stroke="rgba(27,153,139,0.2)" stroke-width="3" fill="none"/>
+        <circle cx="60" cy="60" r="54" stroke="url(#tealGrad)" stroke-width="3" fill="none"
+          stroke-dasharray="339" stroke-dashoffset="339"
+          style="animation: draw 0.8s 0.2s cubic-bezier(.4,0,.2,1) forwards; transform-origin:center; transform:rotate(-90deg)"/>
+        <defs>
+          <linearGradient id="tealGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1B998B"/>
+            <stop offset="100%" stop-color="#2EC4B6"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="check-icon">✅</div>
+    </div>
+
+    <h2>Driver Notified!</h2>
+    <p class="s3-sub">Your anonymous message has been sent via SMS. No personal info was shared.</p>
+
+    <div class="meta-card">
+      <div class="meta-row">
+        <span class="meta-label">Spot</span>
+        <span class="meta-value">A-14 · Concord Plaza</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Sent at</span>
+        <span class="meta-value" id="sentTime">—</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Method</span>
+        <span class="meta-value">Anonymous SMS</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Status</span>
+        <span class="meta-value">✓ Delivered</span>
+      </div>
+    </div>
+
+    <button class="btn-restart" onclick="restart()">↩ Try Again (Demo)</button>
+
+  </div>
+
+  <!-- SENDING OVERLAY -->
+  <div class="sending-overlay" id="sendingOverlay">
+    <div class="spinner"></div>
+    <div class="sending-text">Sending notification…</div>
+  </div>
+
+</div>
+
+<div class="watermark">PARKNOTIFY · MVP DEMO</div>
+
+<style>
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+</style>
+
+<script>
+  let selectedCard = null;
+
+  function goTo(n) {
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.remove('active', 'exit');
+    });
+    const current = document.querySelector('.screen.active');
+    if (current) current.classList.add('exit');
+    setTimeout(() => {
+      document.querySelectorAll('.screen.exit').forEach(s => s.classList.remove('exit'));
+      document.getElementById('s' + n).classList.add('active');
+    }, 10);
+  }
+
+  function selectReason(card) {
+    document.querySelectorAll('.reason-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedCard = card;
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = false;
+    btn.style.opacity = '1';
+  }
+
+  function sendNotification() {
+    const overlay = document.getElementById('sendingOverlay');
+    overlay.classList.add('show');
+    setTimeout(() => {
+      overlay.classList.remove('show');
+      const now = new Date();
+      document.getElementById('sentTime').textContent =
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+      goTo(3);
+    }, 2000);
+  }
+
+  function restart() {
+    selectedCard = null;
+    document.querySelectorAll('.reason-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('customMsg').value = '';
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+    btn.style.opacity = '0.4';
+    goTo(1);
+  }
+</script>
+</body>
+</html>
